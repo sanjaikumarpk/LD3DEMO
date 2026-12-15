@@ -1,0 +1,19 @@
+{
+  "dashboard": {
+    "title": "RouteRide v1.0.0 Operations",
+    "schemaVersion": 39,
+    "tags": ["routeride", "v1.0.0"],
+    "time": { "from": "now-6h", "to": "now" },
+    "panels": [
+      { "type": "stat", "title": "Website Availability", "targets": [{ "expr": "probe_success{job=\"routeride-http\"}" }] },
+      { "type": "stat", "title": "Probe P95", "targets": [{ "expr": "histogram_quantile(0.95, sum(rate(probe_http_duration_seconds_bucket[5m])) by (le))" }] },
+      { "type": "timeseries", "title": "CPU Usage", "targets": [{ "expr": "100 - (avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)" }] },
+      { "type": "timeseries", "title": "Memory Used %", "targets": [{ "expr": "(1 - node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes)*100" }] },
+      { "type": "timeseries", "title": "Disk Used %", "targets": [{ "expr": "(1 - node_filesystem_avail_bytes/node_filesystem_size_bytes)*100" }] },
+      { "type": "logs", "title": "Nginx Log Overview", "targets": [{ "expr": "{job=\"nginx\"}" }] },
+      { "type": "table", "title": "Trace Search / Tempo", "targets": [{ "queryType": "traceql", "expr": "{}" }] },
+      { "type": "timeseries", "title": "Browser Page Load Timing", "description": "No UI values until the configured browser telemetry collector reports them", "targets": [{ "expr": "routeRide_browser_page_load_duration_ms" }] },
+      { "type": "timeseries", "title": "Booking Events", "description": "Confirmed/cancelled browser events require a reachable configured collector", "targets": [{ "expr": "routeRide_booking_confirmed_total" }, { "expr": "routeRide_booking_failed_total" }] }
+    ]
+  }
+}

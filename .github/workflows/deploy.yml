@@ -1,0 +1,77 @@
+name: RouteRide v1 Deployment
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run validate
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Package release
+        run: |
+          mkdir -p dist
+          zip -r "dist/routeride-v1.0.0-${GITHUB_SHA::7}.zip" index.html FLOW.md README.md package.json playwright.config.js css js data tests infra .github monitoring docs
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Upload release artifact
+        run: aws s3 cp "dist/routeride-v1.0.0-${GITHUB_SHA::7}.zip" "s3://${{ secrets.RELEASE_BUCKET }}/routeride-v1.0.0-${GITHUB_SHA::7}.zip"
+      - name: Deploy ZIP to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "dist/routeride-v1.0.0-${GITHUB_SHA::7}.zip"
+          target: /tmp/routeride.zip
+      - name: Configure Nginx application
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            sudo mkdir -p /var/www/routeride
+            sudo unzip -o /tmp/routeride.zip -d /var/www/routeride
+            sudo chown -R nginx:nginx /var/www/routeride
+            sudo nginx -t
+            sudo systemctl reload nginx
+      - name: Live smoke test
+        id: smoke
+        run: |
+          set -e
+          for i in 1 2 3 4 5; do
+            code=$(curl -sS -o /tmp/routeride-index.html -w '%{http_code}' "http://${{ secrets.EC2_HOST }}/")
+            grep -q 'RouteRide' /tmp/routeride-index.html
+            test "$code" = "200"
+            curl -fsS "http://${{ secrets.EC2_HOST }}/data/buses.json" >/tmp/routeride-buses.json
+            break
+          done
+      - name: Promote verified release to recovery
+        if: success()
+        run: aws s3 cp "s3://${{ secrets.RELEASE_BUCKET }}/routeride-v1.0.0-${GITHUB_SHA::7}.zip" "s3://${{ secrets.RECOVERY_BUCKET }}/routeride-v1.0.0-${GITHUB_SHA::7}.zip"
+      - name: Archive deployment evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          printf 'release=routeride-v1.0.0-%s\nstatus=%s\nrun=%s\nsha=%s\nhost=%s\n' "${GITHUB_SHA::7}" "${{ job.status }}" "$GITHUB_RUN_ID" "$GITHUB_SHA" "${{ secrets.EC2_HOST }}" > evidence/deployment.txt
+          aws s3 cp evidence/deployment.txt "s3://${{ secrets.EVIDENCE_BUCKET }}/deployments/${GITHUB_RUN_ID}/deployment.txt"

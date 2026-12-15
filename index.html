@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color"="#17324d">
+  <title>RouteRide - Online Bus Reservation</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home" data-view="home" aria-label="RouteRide home">
+        <span class="brand-mark" aria-hidden="true">RR</span>
+        <span><strong>RouteRide</strong><small>Online Bus Reservation</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#home" data-view="home">Home</a>
+        <a href="#search" data-view="search">Bus Search</a>
+        <a href="#bookings" data-view="bookings">My Bookings</a>
+        <a href="#about" data-view="about">About</a>
+      </nav>
+      <div class="release-meta"><span>v1.0.0</span><span class="status-label">Demo - Local Storage</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="home-view" class="view active" aria-labelledby="home-heading">
+      <div class="hero">
+        <div class="hero-content">
+          <p class="eyebrow">India's fictional intercity network</p>
+          <h1 id="home-heading">Book Bus Tickets Across Indian Cities</h1>
+          <p>Find buses, choose your seat and book your journey in minutes.</p>
+        </div>
+        <form id="search-form" class="search-panel" novalidate>
+          <div class="field">
+            <label for="origin">From</label>
+            <select id="origin" name="origin" aria-describedby="search-error"><option value="">Select city</option></select>
+          </div>
+          <div class="field">
+            <label for="destination">To</label>
+            <select id="destination" name="destination" aria-describedby="search-error"><option value="">Select city</option></select>
+          </div>
+          <div class="field">
+            <label for="journey-date">Journey Date</label>
+            <input id="journey-date" name="journeyDate" type="date" aria-describedby="search-error">
+          </div>
+          <button class="button primary search-button" type="submit">Search Buses</button>
+          <p id="search-error" class="error-message" role="alert" aria-live="assertive"></p>
+        </form>
+      </div>
+
+      <section class="content-section" aria-labelledby="featured-heading">
+        <div class="section-heading"><div><p class="eyebrow">Popular routes</p><h2 id="featured-heading">Featured bus services</h2></div></div>
+        <div id="featured-results" class="bus-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="features" aria-label="RouteRide features">
+        <article><span class="feature-icon" aria-hidden="true">01</span><h3>Easy Booking</h3><p>Search and reserve in a few clear steps.</p></article>
+        <article><span class="feature-icon" aria-hidden="true">02</span><h3>Multiple Operators</h3><p>Compare routes and bus types.</p></article>
+        <article><span class="feature-icon" aria-hidden="true">03</span><h3>Choose Your Seat</h3><p>Select your preferred available seat.</p></article>
+        <article><span class="feature-icon" aria-hidden="true">04</span><h3>Trip Support</h3><p>Review or cancel from My Bookings.</p></article>
+      </section>
+    </section>
+
+    <section id="search-view" class="view" aria-labelledby="search-heading">
+      <div class="page-heading"><p class="eyebrow">Bus directory</p><h1 id="search-heading">Find a bus</h1></div>
+      <form id="directory-search-form" class="compact-search" novalidate>
+        <div class="field"><label for="directory-origin">From</label><select id="directory-origin" aria-describedby="directory-error"><option value="">Select city</option></select></div>
+        <div class="field"><label for="directory-destination">To</label><select id="directory-destination" aria-describedby="directory-error"><option value="">Select city</option></select></div>
+        <div class="field"><label for="directory-date">Journey Date</label><input id="directory-date" type="date" aria-describedby="directory-error"></div>
+        <button class="button primary" type="submit">Search</button>
+        <p id="directory-error" class="error-message" role="alert"></p>
+      </form>
+      <div id="search-results" class="bus-grid" aria-live="polite"></div>
+      <div id="empty-state" class="empty-state" hidden><h2>No buses match this search</h2><p>Try a different city pair or future journey date.</p><button id="edit-search" class="button secondary" type="button">Edit Search</button></div>
+    </section>
+
+    <section id="booking-view" class="view" aria-labelledby="booking-heading">
+      <div class="page-heading"><p class="eyebrow">Seat booking</p><h1 id="booking-heading">Select seats</h1></div>
+      <div id="booking-error" class="error-message" role="alert"></div>
+      <div class="booking-layout">
+        <div class="seat-panel">
+          <div id="selected-bus-summary"></div>
+          <div class="legend" aria-label="Seat legend"><span><i class="seat available"></i>Available</span><span><i class="seat selected"></i>Selected</span><span><i class="seat booked"></i>Booked</span></div>
+          <div id="seat-map" class="seat-map" aria-label="Bus seat map"></div>
+        </div>
+        <aside class="fare-panel" aria-label="Booking summary">
+          <h2>Passenger & Fare</h2>
+          <dl><div><dt>Selected seats</dt><dd id="selected-seats">None</dd></div><div><dt>Seat count</dt><dd id="seat-count">0</dd></div><div><dt>Fare per seat</dt><dd id="fare-per-seat">-</dd></div><div class="total-row"><dt>Total fare</dt><dd id="total-fare">₹0</dd></div></dl>
+          <form id="passenger-form" novalidate>
+            <div class="field"><label for="full-name">Full Name</label><input id="full-name" name="fullName" autocomplete="name" aria-describedby="full-name-error"><p id="full-name-error" class="field-error"></p></div>
+            <div class="field-row">
+              <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" aria-describedby="age-error"><p id="age-error" class="field-error"></p></div>
+              <div class="field"><label for="gender">Gender</label><select id="gender" name="gender" aria-describedby="gender-error"><option value="">Select</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option></select><p id="gender-error" class="field-error"></p></div>
+            </div>
+            <div class="field"><label for="mobile">Mobile Number</label><input id="mobile" name="mobile" inputmode="tel" autocomplete="tel" aria-describedby="mobile-error"><p id="mobile-error" class="field-error"></p></div>
+            <div class="field"><label for="email">Email (optional)</label><input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-error"><p id="email-error" class="field-error"></p></div>
+            <button class="button primary full-width" type="submit">Confirm Booking</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section id="confirmation-view" class="view" aria-labelledby="confirmation-heading">
+      <div id="confirmation-content"></div>
+    </section>
+
+    <section id="bookings-view" class="view" aria-labelledby="bookings-heading">
+      <div class="page-heading"><p class="eyebrow">Saved in this browser</p><h1 id="bookings-heading">My Bookings</h1></div>
+      <div id="bookings-list" aria-live="polite"></div>
+    </section>
+
+    <section id="about-view" class="view" aria-labelledby="about-heading">
+      <div class="page-heading"><p class="eyebrow">About RouteRide</p><h1 id="about-heading">A browser-local demonstration</h1></div>
+      <div class="about-panel"><p>RouteRide v1.0.0 is a fictional reservation experience. Bookings and seat availability are stored in this browser only and are not shared across devices.</p><p><strong>Status:</strong> Demo - Local Storage. This label describes the demonstration mode and does not represent real-time infrastructure health.</p></div>
+    </section>
+  </main>
+
+  <div id="app-status" class="toast" role="status" aria-live="polite"></div>
+  <script src="js/telemetry.js"></script>
+  <script src="js/booking.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

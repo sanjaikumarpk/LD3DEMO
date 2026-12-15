@@ -1,0 +1,25 @@
+groups:
+  - name: routeride-alerts
+    rules:
+      - alert: RouteRideEndpointDown
+        expr: probe_success{job="routeride-http"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "RouteRide HTTP endpoint failed two or more consecutive probes" }
+      - alert: RouteRideHighHTTPErrorRate
+        expr: sum(rate(nginx_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(nginx_http_requests_total[5m])),1) > 0.01
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "RouteRide 5xx response share exceeds 1 percent" }
+      - alert: RouteRideHighCPU
+        expr: 100 - (avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 2m
+        labels: { severity: warning }
+      - alert: RouteRideHighMemory
+        expr: (1 - node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes) * 100 > 85
+        for: 2m
+        labels: { severity: warning }
+      - alert: RouteRideHighDisk
+        expr: (1 - node_filesystem_avail_bytes/node_filesystem_size_bytes) * 100 > 80
+        for: 5m
+        labels: { severity: warning }
