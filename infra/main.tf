@@ -13,34 +13,58 @@ provider "aws" {
   region = var.aws_region
 }
 
-data "aws_vpc" "default" {
-  default = true
-}
-
-data "aws_subnets" "default" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
-  }
-}
-
 locals {
-  release_name  = coalesce(var.release_bucket_name, "routeride-${var.bucket_suffix}-release-artifacts")
-  recovery_name = coalesce(var.recovery_bucket_name, "routeride-${var.bucket_suffix}-recovery")
-  evidence_name = coalesce(var.evidence_bucket_name, "routeride-${var.bucket_suffix}-evidence")
+  release_name  = "routeride-releases-${var.bucket_prefix}"
+  recovery_name = "routeride-recovery-${var.bucket_prefix}"
+  evidence_name = "routeride-evidence-${var.bucket_prefix}"
+}
+
+resource "aws_vpc" "routeride" {
+  cidr_block           = "10.20.0.0/16"
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+  tags                 = { Name = "routeride-vpc" }
+}
+
+resource "aws_internet_gateway" "routeride" {
+  vpc_id = aws_vpc.routeride.id
+  tags   = { Name = "routeride-igw" }
+}
+
+resource "aws_subnet" "public" {
+  vpc_id                  = aws_vpc.routeride.id
+  cidr_block              = "10.20.1.0/24"
+  map_public_ip_on_launch = true
+  tags                    = { Name = "routeride-public-subnet" }
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.routeride.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.routeride.id
+  }
+
+  tags = { Name = "routeride-public-route" }
+}
+
+resource "aws_route_table_association" "public" {
+  subnet_id      = aws_subnet.public.id
+  route_table_id = aws_route_table.public.id
 }
 
 resource "aws_security_group" "routeride" {
   name_prefix = "routeride-v1-"
   description = "RouteRide v1 HTTP and restricted SSH"
-  vpc_id      = data.aws_vpc.default.id
+  vpc_id      = aws_vpc.routeride.id
 
   ingress {
     description = "HTTP"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
-    cidr_blocks = [var.allowed_cidr]
+    cidr_blocks = [var.client_cidr]
   }
 
   dynamic "ingress" {
@@ -65,9 +89,10 @@ resource "aws_security_group" "routeride" {
 resource "aws_instance" "routeride" {
   ami                         = var.ami_id
   instance_type               = var.instance_type
-  subnet_id                   = data.aws_subnets.default.ids[0]
+  subnet_id                   = aws_subnet.public.id
   vpc_security_group_ids      = [aws_security_group.routeride.id]
   key_name                    = var.key_name
+  associate_public_ip_address = true
   user_data                   = file("${path.module}/user_data.sh")
   user_data_replace_on_change = true
 
@@ -119,48 +144,36 @@ resource "aws_s3_bucket_public_access_block" "evidence" {
 
 resource "aws_s3_bucket_versioning" "release" {
   bucket = aws_s3_bucket.release.id
-  versioning_configuration {
-    status = "Enabled"
-  }
+  versioning_configuration { status = "Enabled" }
 }
 
 resource "aws_s3_bucket_versioning" "recovery" {
   bucket = aws_s3_bucket.recovery.id
-  versioning_configuration {
-    status = "Enabled"
-  }
+  versioning_configuration { status = "Enabled" }
 }
 
 resource "aws_s3_bucket_versioning" "evidence" {
   bucket = aws_s3_bucket.evidence.id
-  versioning_configuration {
-    status = "Enabled"
-  }
+  versioning_configuration { status = "Enabled" }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "release" {
   bucket = aws_s3_bucket.release.id
   rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
+    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
   }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "recovery" {
   bucket = aws_s3_bucket.recovery.id
   rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
+    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
   }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "evidence" {
   bucket = aws_s3_bucket.evidence.id
   rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
+    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
   }
 }

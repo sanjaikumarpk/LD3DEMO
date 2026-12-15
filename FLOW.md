@@ -218,7 +218,7 @@ No Git command is executed by the implementation agent. Git operations are manua
 
 Prepare infrastructure by running `terraform init`, `fmt -check`, `validate`, and `plan` only. Infrastructure creation or destruction requires explicit approval. On approval, capture and review plan output, apply, verify EC2/Nginx, capture outputs, and record evidence. Resource cleanup is likewise manual and approved.
 
-Exactly three private S3 buckets provide release, recovery, and evidence purposes. Bucket names use variables and a unique suffix. Credentials do not belong in source files. Existing IAM users, roles, and policies are not modified.
+Terraform creates a dedicated RouteRide VPC, public subnet, internet gateway, public route table, security group, Amazon Linux EC2 instance, and exactly three private S3 buckets. The bucket names use `bucket_prefix`: `routeride-releases-${bucket_prefix}`, `routeride-recovery-${bucket_prefix}`, and `routeride-evidence-${bucket_prefix}`. Credentials do not belong in source files. Existing IAM users, roles, and policies are not modified.
 
 ## 10. Monitoring and Observability
 
@@ -271,7 +271,7 @@ For each viewport verify navigation, search form, bus cards, seat map, passenger
 
 | Issue | Possible cause | Practical solution |
 |---|---|---|
-| Page is blank or bus cards absent | JSON fetch blocked or path wrong | Serve over HTTP, verify `data/buses.json`, inspect Network and console |
+| Page is blank or bus cards absent | JSON fetch blocked, path wrong, or page opened with `file://` | Serve over HTTP, verify `data/buses.json` returns HTTP 200, inspect Network and console; do not open the app directly with `file://` |
 | Past-date error | Browser date differs or date string is invalid | Use ISO `YYYY-MM-DD` and compare local dates |
 | Identical-city error | Origin and destination values match | Require different selected cities |
 | Seat cannot be selected | Seat is booked or not in initial availability | Check active booking/seat state and clear only test browser data |
