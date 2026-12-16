@@ -26,7 +26,7 @@ variable "bucket_prefix" {
 
 variable "github_repo" {
   type        = string
-  description = "GitHub owner/repository identifier. No IAM or OIDC resources are created."
+  description = "GitHub owner/repository identifier."
 
   validation {
     condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repo))
@@ -65,4 +65,16 @@ variable "admin_cidr" {
   type        = string
   default     = ""
   description = "Optional approved CIDR allowed to access SSH."
+}
+
+variable "github_oidc_subject" {
+  type        = string
+  default     = "repo:sanjaikumarpk/LD3DEMO:ref:refs/heads/main"
+  description = "Exact GitHub Actions OIDC subject allowed to assume the deploy role."
+}
+
+variable "create_github_oidc" {
+  type        = bool
+  default     = false
+  description = "Create the GitHub OIDC provider instead of using the existing provider."
 }

@@ -30,3 +30,11 @@ output "security_group_id" {
   value = aws_security_group.routeride.id
 }
 
+output "ec2_instance_profile" {
+  value = aws_iam_instance_profile.ec2_profile.name
+}
+
+output "github_role_arn" {
+  value = aws_iam_role.github_actions.arn
+}
+
