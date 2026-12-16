@@ -71,7 +71,7 @@ flowchart LR
 - **AWS EC2:** Hosts one small Linux instance with Nginx.
 - **Nginx:** Serves static files and Nginx access/error logs.
 - **Three private S3 buckets:** Versioned release archives, verified recovery copies, and deployment evidence.
-- **Terraform:** Provisions the EC2, security group, and exactly three private buckets.
+- **Terraform:** Uses `infrastructure/bootstrap/` for the exactly three private S3 buckets and `infrastructure/infra/` for EC2 and networking; neither root creates IAM or OIDC resources.
 - **Prometheus:** Stores infrastructure and HTTP probe metrics.
 - **Node Exporter:** Publishes EC2 CPU, memory, disk, and network metrics.
 - **Blackbox Exporter:** Performs HTTP availability and latency probes.
@@ -138,9 +138,9 @@ RouteRide/
 16. Implement frontend telemetry without affecting booking behavior.
 17. Configure Playwright and automated FR checks.
 18. Run syntax, JSON, browser, responsive, and console checks.
-19. Prepare Terraform infrastructure files.
+19. Prepare separate Terraform roots for S3 bootstrap and EC2/network infrastructure.
 20. Prepare Nginx and EC2 deployment configuration.
-21. Configure exactly three private S3 bucket definitions.
+21. Configure exactly three private S3 bucket definitions in `infrastructure/bootstrap/`.
 22. Create GitHub Actions PR and deployment workflows.
 23. Configure Prometheus and exporters.
 24. Configure Grafana, Loki, Tempo, and Alloy.
@@ -159,10 +159,10 @@ RouteRide/
 - **tests/smoke.spec.js:** Playwright checks for loads, FR-01 through FR-10, persistence, validation, cancellation, overflow, and console errors.
 - **playwright.config.js:** Defines server startup and browser test settings. Test by running Playwright locally.
 - **package.json:** Defines Playwright and local validation scripts/dependencies. Test `npm install` and scripts.
-- **infra/main.tf:** Declares EC2, networking or existing network references, security group, and three private S3 buckets. Test `terraform fmt`, `validate`, and `plan`; do not apply without approval.
-- **infra/variables.tf:** Defines configurable AWS region, instance, key pair, CIDR, and unique bucket names.
-- **infra/outputs.tf:** Outputs instance address, Nginx URL, and bucket names/ARNs.
-- **infra/user_data.sh:** Installs Nginx and monitoring agents; configures an approved static deployment location.
+- **infrastructure/bootstrap/versions.tf, variables.tf, s3.tf, outputs.tf:** Define the AWS provider and exactly three private S3 buckets, with versioning, encryption, and public-access blocks. Test `terraform fmt`, `validate`, and `plan`; do not apply without approval.
+- **infrastructure/infra/versions.tf, variables.tf, network.tf:** Define the AWS provider, networking, security group, and EC2 host. Test `terraform fmt`, `validate`, and `plan`; do not apply without approval.
+- **infrastructure/infra/outputs.tf:** Outputs instance address, Nginx URL, and network identifiers.
+- **infrastructure/infra/user_data.sh:** Installs Nginx and unzip and serves the static site from `/var/www/routeride`.
 - **.github/workflows/pr-check.yml:** Pull request validation and Playwright tests. Test workflow syntax and PR execution only.
 - **.github/workflows/deploy.yml:** Configured main-branch release, ZIP, S3, EC2, smoke, recovery, and evidence flow.
 - **monitoring/prometheus.yml:** Scrape configuration for Node Exporter and Blackbox.
@@ -216,9 +216,7 @@ No Git command is executed by the implementation agent. Git operations are manua
 
 ## 9. AWS Infrastructure Workflow
 
-Prepare infrastructure by running `terraform init`, `fmt -check`, `validate`, and `plan` only. Infrastructure creation or destruction requires explicit approval. On approval, capture and review plan output, apply, verify EC2/Nginx, capture outputs, and record evidence. Resource cleanup is likewise manual and approved.
-
-Terraform creates a dedicated RouteRide VPC, public subnet, internet gateway, public route table, security group, Amazon Linux EC2 instance, and exactly three private S3 buckets. The bucket names use `bucket_prefix`: `routeride-releases-${bucket_prefix}`, `routeride-recovery-${bucket_prefix}`, and `routeride-evidence-${bucket_prefix}`. Credentials do not belong in source files. Existing IAM users, roles, and policies are not modified.
+Terraform uses two roots under `infrastructure/`; see `infrastructure/README.md` for the commands. `infrastructure/bootstrap/` provisions exactly three private S3 buckets named `routeride-releases-${bucket_prefix}`, `routeride-recovery-${bucket_prefix}`, and `routeride-evidence-${bucket_prefix}`. `infrastructure/infra/` provisions the VPC, subnet, internet gateway, route table, security group, and EC2 host only. Keep the two states separate, protect state and credentials, and reconcile prior state backups with the live AWS inventory before planning or applying. Review plans and obtain approval before any apply or destroy. Neither root creates IAM or OIDC resources.
 
 ## 10. Monitoring and Observability
 
